@@ -3,60 +3,90 @@
 #include <iostream>
 #include <mutex>
 #include <string>
+#include <format>
+#include <iomanip>
 
 using namespace std;
 
 Logger::Logger() { m_thread = thread{&Logger::processEntries, this}; }
 
-void Logger::log(string entry) {
-  unique_lock lock{m_mutex};
-  m_queue.push(std::move(entry));
-  m_condVar.notify_all();
+void Logger::log(std::string &entry) {
+    unique_lock lock{m_mutex};
+
+    m_queue.push(m_stringPool.addString(std::move(entry)));
+    m_condVar.notify_all();
+}
+
+void Logger::log(std::string &&entry) {
+    unique_lock lock{m_mutex};
+
+    m_queue.push(m_stringPool.addString(std::move(entry)));
+    m_condVar.notify_all();
+}
+
+void Logger::log(std::string &&entry, std::string &&tag) {
+    auto t = std::time(nullptr);
+    auto tm = *std::localtime(&t);
+    std::ostringstream oss;
+    oss << std::put_time(&tm, "%d-%m-%Y %H:%M:%S");
+    auto now = oss.str();
+
+    unique_lock lock{m_mutex};
+
+    std::string combined = format("[time: {}] | [{}] | [message: {}]", now, tag, entry);
+
+    m_queue.push(m_stringPool.addString(std::move(combined)));
+    m_condVar.notify_all();
 }
 
 Logger::~Logger() {
-  {
-    unique_lock lock{m_mutex};
+    //TODO: ggf muss hier gelockt werden, um stats in die datei zu schreiben. Bisher funktioniert es aber!
+    ofstream logFile{"log.txt", ios::app};
+    logFile << m_stringPool.getAllKeyValuePairs();
+    logFile << m_stringPool.getPoolInformation();
 
-    m_exit = true;
-  }
+    {
+        unique_lock lock{m_mutex};
 
-  m_condVar.notify_all();
+        m_exit = true;
+    }
 
-  m_thread.join();
+    m_condVar.notify_all();
+
+    m_thread.join();
 }
 
 void Logger::processEntries() {
-  ofstream logFile{"log.txt"};
+    ofstream logFile{"log.txt"};
 
-  if (logFile.fail()) {
-    cerr << "Failed to open logFile." << endl;
-  }
-
-  unique_lock lock{m_mutex, defer_lock};
-
-  while (true) {
-    lock.lock();
-
-    if (!m_exit) {
-      m_condVar.wait(lock);
-    } else {
-      processEntriesHelper(m_queue, logFile);
-      break;
+    if (logFile.fail()) {
+        cerr << "Failed to open logFile." << endl;
     }
 
-    queue<string> localQueue;
-    localQueue.swap(m_queue);
+    unique_lock lock{m_mutex, defer_lock};
 
-    lock.unlock();
+    while (true) {
+        lock.lock();
 
-    processEntriesHelper(localQueue, logFile);
-  }
+        if (!m_exit) {
+            m_condVar.wait(lock);
+        } else {
+            processEntriesHelper(m_queue, logFile);
+            break;
+        }
+
+        queue<string_view> localQueue;
+        localQueue.swap(m_queue);
+
+        lock.unlock();
+
+        processEntriesHelper(localQueue, logFile);
+    }
 }
 
-void Logger::processEntriesHelper(queue<string> &queue, ofstream &ofs) const {
-  while (!queue.empty()) {
-    ofs << queue.front() << endl;
-    queue.pop();
-  }
+void Logger::processEntriesHelper(queue<string_view> &queue, ofstream &ofs) const {
+    while (!queue.empty()) {
+        ofs << queue.front() << endl;
+        queue.pop();
+    }
 }

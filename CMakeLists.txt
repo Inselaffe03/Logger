@@ -7,4 +7,6 @@ add_executable(NP_Logger
         main.cpp
         Logger.cpp
         Logger.h
+        stringpool.cpp
+        stringpool.h
 )
