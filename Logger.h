@@ -10,8 +10,11 @@
 
 class Logger{
 public:
-  Logger();
-  virtual ~Logger();
+
+  static Logger& getInstance() {
+    static Logger instance;
+    return instance;
+  }
 
   Logger(const Logger& src) = delete;
   Logger& operator=(const Logger& rhs) = delete;
@@ -22,6 +25,8 @@ public:
   void log(std::string&& entry, std::string&& tag);
 
 private:
+  Logger();
+  virtual ~Logger();
 
   void processEntries();
   void processEntriesHelper(std::queue<std::string_view>& queue, std::ofstream& ofs) const;

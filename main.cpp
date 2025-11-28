@@ -9,20 +9,19 @@
 
 using namespace std;
 
-void logSomeMessages(int id, Logger &logger){
+void logSomeMessages(int id){
   for(int i {0}; i < 10; i++){
    // logger.log(format("Log entry {} from thread {}", i, id));
     this_thread::sleep_for(chrono::seconds{1});
-    logger.log("1", "DEBUG");
+    Logger::getInstance().log("1", "DEBUG");
   }
 }
 
 int main(){
-  Logger logger;
   vector<thread> threads;
 
   for(int i {0}; i < 10; i++){
-    threads.emplace_back(logSomeMessages, i, ref(logger));
+    threads.emplace_back(logSomeMessages, i);
   }
 
   for(auto& t : threads){

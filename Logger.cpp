@@ -57,7 +57,7 @@ Logger::~Logger() {
 }
 
 void Logger::processEntries() {
-    ofstream logFile{"log.txt"};
+    ofstream logFile{"log.txt", ios::app};
 
     if (logFile.fail()) {
         cerr << "Failed to open logFile." << endl;
