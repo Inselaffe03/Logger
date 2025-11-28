@@ -13,7 +13,9 @@ void logSomeMessages(int id){
   for(int i {0}; i < 10; i++){
    // logger.log(format("Log entry {} from thread {}", i, id));
     this_thread::sleep_for(chrono::seconds{1});
-    Logger::getInstance().log("1", "DEBUG");
+//    Logger::getInstance().log("1", "DEBUG");
+    LOG("1", "DEBUG");
+    vLOG("1", "DEBUG");
   }
 }
 

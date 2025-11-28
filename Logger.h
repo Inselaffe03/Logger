@@ -8,6 +8,14 @@
 
 #include "stringpool.h"
 
+//Verbose Logging Makro, um automatisch mehr Informationen mitzugeben --> Nutzer muss nicht daran denken
+#define vLOG(entry, tag) \
+  Logger::getInstance().logWithContext((entry), (tag), __FILE__, __LINE__, __func__)
+
+//einheitliches Normales loggen
+#define LOG(entry, tag) \
+  Logger::getInstance().log((entry), (tag))
+
 class Logger{
 public:
 
@@ -23,6 +31,8 @@ public:
   void log(std::string&& entry);
 
   void log(std::string&& entry, std::string&& tag);
+
+  void logWithContext(std::string&& entry, std::string&& tag, const char* file, int line, const char* func);
 
 private:
   Logger();

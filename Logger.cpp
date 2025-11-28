@@ -32,9 +32,28 @@ void Logger::log(std::string &&entry, std::string &&tag) {
     auto now = oss.str();
 
     unique_lock lock{m_mutex};
-
     std::string combined = format("[time: {}] | [{}] | [message: {}]", now, tag, entry);
+    m_queue.push(m_stringPool.addString(std::move(combined)));
+    m_condVar.notify_all();
+}
 
+void Logger::logWithContext(std::string &&entry,
+                            std::string &&tag,
+                            const char *file,
+                            int line,
+                            const char *func) {
+    auto t = std::time(nullptr);
+    auto tm = *std::localtime(&t);
+    std::ostringstream oss;
+    oss << std::put_time(&tm, "%d-%m-%Y %H:%M:%S");
+    auto now = oss.str();
+
+    std::string combined = std::format(
+        "[time: {}] | [{}] | [message: {}] | [file: {}] | [line: {}] | [func: {}]",
+        now, tag, entry, file, line, func
+    );
+
+    std::unique_lock lock{m_mutex};
     m_queue.push(m_stringPool.addString(std::move(combined)));
     m_condVar.notify_all();
 }
@@ -43,9 +62,7 @@ Logger::~Logger() {
     //TODO: ggf muss hier gelockt werden, um stats in die datei zu schreiben. Bisher funktioniert es aber!
     ofstream logFile{"log.txt", ios::app};
     logFile << m_stringPool.getAllKeyValuePairs();
-    logFile << m_stringPool.getPoolInformation();
-
-    {
+    logFile << m_stringPool.getPoolInformation(); {
         unique_lock lock{m_mutex};
 
         m_exit = true;
