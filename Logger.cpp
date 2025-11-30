@@ -88,7 +88,7 @@ void Logger::processEntries() {
         if (!m_exit) {
             m_condVar.wait(lock);
         } else {
-            processEntriesHelper(m_queue, logFile);
+            processEntriesWriter(m_queue, logFile);
             break;
         }
 
@@ -97,11 +97,11 @@ void Logger::processEntries() {
 
         lock.unlock();
 
-        processEntriesHelper(localQueue, logFile);
+        processEntriesWriter(localQueue, logFile);
     }
 }
 
-void Logger::processEntriesHelper(queue<string_view> &queue, ofstream &ofs) const {
+void Logger::processEntriesWriter(queue<string_view> &queue, ofstream &ofs) const {
     while (!queue.empty()) {
         ofs << queue.front() << endl;
         queue.pop();

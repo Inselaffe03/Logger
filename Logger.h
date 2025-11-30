@@ -16,30 +16,51 @@
 #define LOG(entry, tag) \
   Logger::getInstance().log((entry), (tag))
 
+///
+/// Logger Klasse als Singleton
 class Logger{
 public:
-
+  ///
+  /// @return Logger-Instance
   static Logger& getInstance() {
     static Logger instance;
     return instance;
   }
 
+  /// delete Copyconstruktor and copy-asign
   Logger(const Logger& src) = delete;
   Logger& operator=(const Logger& rhs) = delete;
 
-  void log(std::string& entry);
+  ///
+  /// @param entry String to be logged
   void log(std::string&& entry);
 
+  ///
+  /// @param entry String to be logged
+  /// @param tag string for a TAG
   void log(std::string&& entry, std::string&& tag);
 
+  /// Logging function for verbose Logging makro
+  /// @param entry string to be loggedj
+  /// @param tag string for a tag
+  /// @param file __FILE__ --> currentFile
+  /// @param line __LINE__ --> currentLine
+  /// @param func __func__ --> current Function
   void logWithContext(std::string&& entry, std::string&& tag, const char* file, int line, const char* func);
 
 private:
   Logger();
   virtual ~Logger();
 
+  ///
+  ///zentrale Schleife des Loggers, der die Thread-Synchronisation übernimmt
+  ///wird als seperater thread im Konstruktor gestartet
   void processEntries();
-  void processEntriesHelper(std::queue<std::string_view>& queue, std::ofstream& ofs) const;
+
+  /// schreibt jeden Eintrag der queue in die datei
+  /// @param queue strings to be logged
+  /// @param ofs where to write the strings
+  void processEntriesWriter(std::queue<std::string_view>& queue, std::ofstream& ofs) const;
   
   bool m_exit {false};
   std::mutex m_mutex;
