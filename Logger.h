@@ -16,11 +16,11 @@
 #define LOG(entry, tag) \
   Logger::getInstance().log((entry), (tag))
 
-///
 /// Logger Klasse als Singleton
 class Logger{
 public:
-  ///
+  void pause();
+  void resume();
   /// @return Logger-Instance
   static Logger& getInstance() {
     static Logger instance;
@@ -31,11 +31,9 @@ public:
   Logger(const Logger& src) = delete;
   Logger& operator=(const Logger& rhs) = delete;
 
-  ///
   /// @param entry String to be logged
   void log(std::string&& entry);
 
-  ///
   /// @param entry String to be logged
   /// @param tag string for a TAG
   void log(std::string&& entry, std::string&& tag);
@@ -52,7 +50,6 @@ private:
   Logger();
   virtual ~Logger();
 
-  ///
   ///zentrale Schleife des Loggers, der die Thread-Synchronisation übernimmt
   ///wird als seperater thread im Konstruktor gestartet
   void processEntries();
@@ -63,7 +60,9 @@ private:
   void processEntriesWriter(std::queue<std::string_view>& queue, std::ofstream& ofs) const;
   
   bool m_exit {false};
+  bool m_stop {false};
   std::mutex m_mutex;
+  std::mutex m_mutex2;
   std::condition_variable m_condVar;
   std::queue<std::string_view> m_queue; ///nutzt string_view, um kopieren aus dem stringpool zu vermeiden (string_view => string pointer wrapper)
   StringPool m_stringPool;

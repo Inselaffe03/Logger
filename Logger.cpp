@@ -10,16 +10,21 @@ using namespace std;
 
 Logger::Logger() { m_thread = thread{&Logger::processEntries, this}; }
 
-void Logger::log(std::string &entry) {
-    unique_lock lock{m_mutex};
+void Logger::pause() {
+    unique_lock lock {m_mutex};
+    m_stop = true;
+}
 
-    m_queue.push(m_stringPool.addString(std::move(entry)));
-    m_condVar.notify_all();
+void Logger::resume() {
+    unique_lock lock {m_mutex};
+    m_stop = false;
 }
 
 void Logger::log(std::string &&entry) {
     unique_lock lock{m_mutex};
-
+    if (m_stop) {
+       return;
+    }
     m_queue.push(m_stringPool.addString(std::move(entry)));
     m_condVar.notify_all();
 }
@@ -30,8 +35,12 @@ void Logger::log(std::string &&entry, std::string &&tag) {
     std::ostringstream oss;
     oss << std::put_time(&tm, "%d-%m-%Y %H:%M:%S");
     auto now = oss.str();
-
     unique_lock lock{m_mutex};
+
+    if (m_stop) {
+        return;
+    }
+
     std::string combined = format("[time: {}] | [{}] | [message: {}]", now, tag, entry);
     m_queue.push(m_stringPool.addString(std::move(combined)));
     m_condVar.notify_all();
@@ -54,6 +63,10 @@ void Logger::logWithContext(std::string &&entry,
     );
 
     std::unique_lock lock{m_mutex};
+    if (m_stop) {
+        return;
+    }
+
     m_queue.push(m_stringPool.addString(std::move(combined)));
     m_condVar.notify_all();
 }
