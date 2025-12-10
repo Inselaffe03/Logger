@@ -6,6 +6,7 @@
 #include <syncstream>
 #include <thread>
 
+#include "logreader.h"
 #include "stringpool.h"
 
 using namespace std;
@@ -64,5 +65,9 @@ int main(){
   for(auto& t : threads1){
     t.join();
   }
+
+  LogReader reader("log.txt");
+  reader.printFile();
+
   cout << "Main finished" << endl;
 }
