@@ -5,6 +5,7 @@
 #include <ostream>
 #include <thread>
 
+#include "logreader.h"
 #include "stringpool.h"
 
 using namespace std;
@@ -76,6 +77,10 @@ int main(){
   }
   duration = chrono::system_clock::now() - now;
   cout << duration.count() << endl;
+
+
+  LogReader reader("log.txt");
+  reader.printFile();
 
 
 }
