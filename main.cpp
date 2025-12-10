@@ -59,22 +59,28 @@ void logSomeMessages(){
 
 
 int main(int const argc, char *argv[]){
-  if (argc != 2)
+  int numThreads = 0;
+  if (argc == 1)
+  {
+    numThreads = 2; //default to 2
+  }
+  else if (argc > 2)
   {
     cout << "Invalid number of arguments. An integer is required to set the number of threads." << endl;
     return 1;
   }
-
-  int numThreads = 0;
-  try {
-    numThreads = std::stoi(argv[1]);
-  } catch (...) {
-    cout << "Invalid argument. Expected Int as number of threads" << endl;
-    return 1;
-  }
-  if (numThreads <= 0) {
-    cout << "Provided number of threads must be 1 or greater" << endl;
-    return 1;
+  else
+  {
+    try {
+      numThreads = std::stoi(argv[1]);
+    } catch (...) {
+      cout << "Invalid argument. Expected Int as number of threads" << endl;
+      return 1;
+    }
+    if (numThreads <= 0) {
+      cout << "Provided number of threads must be 1 or greater" << endl;
+      return 1;
+    }
   }
 
   vector<thread> threads1;
