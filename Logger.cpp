@@ -13,12 +13,35 @@ Logger::Logger() { m_thread = thread{&Logger::processEntries, this}; }
 void Logger::pause() {
     unique_lock lock {m_mutex};
     m_stop = true;
+    lock.unlock();
+
+
+    //notify tasks via the callback
+    std::lock_guard taskLock {m_taskCallBacksMutex};
+    for (const auto& task : m_taskCallBacks) {
+        task.second(true);
+    }
 }
 
 void Logger::resume() {
     unique_lock lock {m_mutex};
     m_stop = false;
+    lock.unlock();
+
+    std::lock_guard taskLock {m_taskCallBacksMutex};
+    for (const auto& task : m_taskCallBacks) {
+        task.second(false);
+    }
 }
+
+int Logger::registerTask(std::function<void(bool)> taskCallBack) {
+    std::lock_guard taskLock {m_taskCallBacksMutex};
+    int id = m_nextClientId++;
+    m_taskCallBacks[id] = std::move(taskCallBack);
+    s_thread_local_id = id;
+    return id;
+}
+
 
 void Logger::log(std::string &&entry) {
     unique_lock lock{m_mutex};
@@ -41,7 +64,7 @@ void Logger::log(std::string &&entry, std::string &&tag) {
         return;
     }
 
-    std::string combined = format("[time: {}] | [{}] | [message: {}]", now, tag, entry);
+    std::string combined = format("[time: {}] | [{}] | intern ID {}| [message: {}]", now, tag,s_thread_local_id, entry);
     m_queue.push(m_stringPool.addString(std::move(combined)));
     m_condVar.notify_all();
 }

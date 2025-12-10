@@ -1,6 +1,8 @@
 #pragma once
 
 #include <condition_variable>
+#include <functional>
+#include <map>
 #include <mutex>
 #include <queue>
 #include <string>
@@ -16,55 +18,78 @@
 #define LOG(entry, tag) \
   Logger::getInstance().log((entry), (tag))
 
+#define REGISTER(atomic_bool_var) \
+    Logger::getInstance().registerTask([&](bool isPaused){ \
+    (atomic_bool_var).store(isPaused); \
+    })
+
+
 /// Logger Klasse als Singleton
-class Logger{
+class Logger {
 public:
-  void pause();
-  void resume();
-  /// @return Logger-Instance
-  static Logger& getInstance() {
-    static Logger instance;
-    return instance;
-  }
+    inline static thread_local int s_thread_local_id{-1};
 
-  /// delete Copyconstruktor and copy-asign
-  Logger(const Logger& src) = delete;
-  Logger& operator=(const Logger& rhs) = delete;
+    /// @return Logger-Instance
+    static Logger &getInstance() {
+        static Logger instance;
+        return instance;
+    }
 
-  /// @param entry String to be logged
-  void log(std::string&& entry);
+    /// delete Copyconstruktor and copy-asign
+    Logger(const Logger &src) = delete;
 
-  /// @param entry String to be logged
-  /// @param tag string for a TAG
-  void log(std::string&& entry, std::string&& tag);
+    Logger &operator=(const Logger &rhs) = delete;
 
-  /// Logging function for verbose Logging makro
-  /// @param entry string to be loggedj
-  /// @param tag string for a tag
-  /// @param file __FILE__ --> currentFile
-  /// @param line __LINE__ --> currentLine
-  /// @param func __func__ --> current Function
-  void logWithContext(std::string&& entry, std::string&& tag, const char* file, int line, const char* func);
+    /// @param entry String to be logged
+    void log(std::string &&entry);
+
+    /// @param entry String to be logged
+    /// @param tag string for a TAG
+    void log(std::string &&entry, std::string &&tag);
+
+    /// Logging function for verbose Logging makro
+    /// @param entry string to be loggedj
+    /// @param tag string for a tag
+    /// @param file __FILE__ --> currentFile
+    /// @param line __LINE__ --> currentLine
+    /// @param func __func__ --> current Function
+    void logWithContext(std::string &&entry, std::string &&tag, const char *file, int line, const char *func);
+
+    void pause();
+
+    void resume();
+
+    /// register a task and  return its ID
+    /// @param taskCallBack callback function
+    /// @return ID for the task
+    int registerTask(std::function<void(bool)> taskCallBack);
 
 private:
-  Logger();
-  virtual ~Logger();
+    Logger();
 
-  ///zentrale Schleife des Loggers, der die Thread-Synchronisation übernimmt
-  ///wird als seperater thread im Konstruktor gestartet
-  void processEntries();
+    virtual ~Logger();
 
-  /// schreibt jeden Eintrag der queue in die datei
-  /// @param queue strings to be logged
-  /// @param ofs where to write the strings
-  void processEntriesWriter(std::queue<std::string_view>& queue, std::ofstream& ofs) const;
-  
-  bool m_exit {false};
-  bool m_stop {false};
-  std::mutex m_mutex;
-  std::mutex m_mutex2;
-  std::condition_variable m_condVar;
-  std::queue<std::string_view> m_queue; ///nutzt string_view, um kopieren aus dem stringpool zu vermeiden (string_view => string pointer wrapper)
-  StringPool m_stringPool;
-  std::thread m_thread;
+    ///zentrale Schleife des Loggers, der die Thread-Synchronisation übernimmt
+    ///wird als seperater thread im Konstruktor gestartet
+    void processEntries();
+
+    /// schreibt jeden Eintrag der queue in die datei
+    /// @param queue strings to be logged
+    /// @param ofs where to write the strings
+    void processEntriesWriter(std::queue<std::string_view> &queue, std::ofstream &ofs) const;
+
+    bool m_exit{false};
+    bool m_stop{false};
+    std::mutex m_mutex;
+    std::mutex m_mutex2;
+    std::condition_variable m_condVar;
+    std::queue<std::string_view> m_queue;
+    ///nutzt string_view, um kopieren aus dem stringpool zu vermeiden (string_view => string pointer wrapper)
+    StringPool m_stringPool;
+    std::thread m_thread;
+
+    //Tasks
+    int m_nextClientId{0};
+    std::map<int, std::function<void(bool)> > m_taskCallBacks;
+    std::mutex m_taskCallBacksMutex;
 };
