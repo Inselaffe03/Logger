@@ -1,6 +1,6 @@
 #include "logreader.h"
-#include <iostream>
 #include <fstream>
+#include <iostream>
 
 // ANSI-Farbcodes
 #define COLOR_RESET   "\033[0m"
