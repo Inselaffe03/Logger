@@ -18,16 +18,24 @@
 #define LOG(entry, tag) \
   Logger::getInstance().log((entry), (tag))
 
-#define REGISTER(atomic_bool_var) \
+#define REGISTER() \
     Logger::getInstance().registerTask([&](bool isPaused){ \
-    (atomic_bool_var).store(isPaused); \
-    })
+    (Logger::s_thread_local_pause).store(isPaused); \
+   })
+
+#define PAUSE() \
+    Logger::getInstance().pause(); \
+
+#define RESUME() \
+    Logger::getInstance().resume(); \
 
 
 /// Logger Klasse als Singleton
 class Logger {
 public:
+
     inline static thread_local int s_thread_local_id{-1};
+    inline static thread_local std::atomic<bool> s_thread_local_pause{false};
 
     /// @return Logger-Instance
     static Logger &getInstance() {
@@ -37,7 +45,6 @@ public:
 
     /// delete Copyconstruktor and copy-asign
     Logger(const Logger &src) = delete;
-
     Logger &operator=(const Logger &rhs) = delete;
 
     /// @param entry String to be logged
@@ -63,6 +70,9 @@ public:
     /// @param taskCallBack callback function
     /// @return ID for the task
     int registerTask(std::function<void(bool)> taskCallBack);
+    int registerTask(int ID, std::function<void(bool)> taskCallBack);
+
+    bool isPaused();
 
 private:
     Logger();
@@ -79,7 +89,7 @@ private:
     void processEntriesWriter(std::queue<std::string_view> &queue, std::ofstream &ofs) const;
 
     bool m_exit{false};
-    bool m_stop{false};
+    std::atomic<bool> m_stop{false};
     std::mutex m_mutex;
     std::mutex m_mutex2;
     std::condition_variable m_condVar;
