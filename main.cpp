@@ -21,9 +21,9 @@ void logSomeMessages() {
         LOG(format("Message from task from ID {}", id), "PRE-PAUSE");
     }
 
-    this_thread::sleep_for(chrono::seconds(10));
     // One thread pauses the logger
     PAUSE();
+    this_thread::sleep_for(chrono::seconds(10));
 
     for (int i{0}; i < 5; i++) {
         this_thread::sleep_for(chrono::milliseconds{200});
@@ -32,8 +32,7 @@ void logSomeMessages() {
     }
     // One thread resumes the logger
     RESUME()
-
-    this_thread::sleep_for(chrono::milliseconds{500}); // wait for resume notification
+    this_thread::sleep_for(chrono::seconds(10));
 
     for (int i{0}; i < 5; i++) {
         this_thread::sleep_for(chrono::milliseconds{200});

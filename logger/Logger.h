@@ -84,6 +84,8 @@ public:
 
     bool isPaused();
 
+    void internLog(std::string &&entry);
+
 private:
     Logger();
 
