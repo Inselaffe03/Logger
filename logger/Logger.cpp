@@ -29,6 +29,16 @@ void Logger::pause() {
     }
 }
 
+void Logger::pause(int id) {
+
+    //notify tasks via the callback
+    std::lock_guard taskLock {m_taskCallBacksMutex};
+    for (const auto& task : m_taskCallBacks) {
+        if (task.first == id)
+            task.second(true);
+    }
+}
+
 void Logger::resume() {
     /*bool alreadyResumed {m_stop.exchange(false)}; //exchange sets the atomic to true and returns the old value
     if (alreadyResumed) {
@@ -46,6 +56,15 @@ void Logger::resume() {
     }
 }
 
+
+void Logger::resume(int id) {
+   std::lock_guard taskLock {m_taskCallBacksMutex};
+    for (const auto& task : m_taskCallBacks) {
+        if (task.first == id)
+            task.second(false);
+    }
+}
+
 int Logger::registerTask(std::function<void(bool)> taskCallBack) {
     std::lock_guard taskLock {m_taskCallBacksMutex};
     int id = m_nextClientId++;
@@ -55,6 +74,10 @@ int Logger::registerTask(std::function<void(bool)> taskCallBack) {
 }
 
 bool Logger::isPaused() {
+    if (s_thread_local_id == -1) {
+        return true;
+    }
+
    return s_thread_local_pause.load();
 }
 

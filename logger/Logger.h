@@ -26,8 +26,14 @@
 #define PAUSE() \
     Logger::getInstance().pause(); \
 
+#define PAUSE(id) \
+    Logger::getInstance().pause(id); \
+
 #define RESUME() \
     Logger::getInstance().resume(); \
+
+#define RESUME(id) \
+    Logger::getInstance().resume(id); \
 
 
 /// Logger Klasse als Singleton
@@ -64,7 +70,11 @@ public:
 
     void pause();
 
+    void pause(int id);
+
     void resume();
+
+    void resume(int id);
 
     /// register a task and  return its ID
     /// @param taskCallBack callback function
