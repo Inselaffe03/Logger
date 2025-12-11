@@ -3,11 +3,9 @@ project(NP_Logger)
 
 set(CMAKE_CXX_STANDARD 20)
 
-add_executable(NP_Logger
-        main.cpp
-        Logger.cpp
-        Logger.h
-        stringpool.cpp
-        stringpool.h
-        logreader.cpp
-)
+add_subdirectory(logger)
+add_subdirectory(output)
+
+add_executable(NP_Logger main.cpp)
+
+target_link_libraries(NP_Logger PUBLIC logger output)
