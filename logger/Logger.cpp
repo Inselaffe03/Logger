@@ -1,10 +1,10 @@
 #include "Logger.h"
+#include <format>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <mutex>
 #include <string>
-#include <format>
-#include <iomanip>
 #include <syncstream>
 
 using namespace std;
@@ -12,9 +12,10 @@ using namespace std;
 Logger::Logger() { m_thread = thread{&Logger::processEntries, this}; }
 
 void Logger::pause() {
-    // Log the pause event
-    std::string tmp {format("Logger paused [ID:{}]", s_thread_local_id)};
-    internLog(std::move(tmp));
+    if (m_stop.exchange(true) == false) { //Only log if pause status changes
+        std::string tmp {format("Logger paused [ID:{}]", s_thread_local_id)};
+        internLog(std::move(tmp));
+    }
 
     //notify tasks via the callback
     std::lock_guard taskLock {m_taskCallBacksMutex};
@@ -36,9 +37,10 @@ void Logger::pause(int id) {
 }
 
 void Logger::resume() {
-    // Log the resume event
-    std::string tmp {format("Logger resumed [ID:{}]", s_thread_local_id)};
-    internLog(std::move(tmp));
+    if (m_stop.exchange(false) == true) { //Only log if pause status changes
+        std::string tmp {format("Logger resumed [ID:{}]", s_thread_local_id)};
+        internLog(std::move(tmp));
+    }
 
     std::lock_guard taskLock {m_taskCallBacksMutex};
     for (const auto& task : m_taskCallBacks) {
