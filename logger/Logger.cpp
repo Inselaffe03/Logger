@@ -62,14 +62,22 @@ void Logger::resume(int id) {
 
 int Logger::registerTask(std::function<void(bool)> taskCallBack) {
     std::lock_guard taskLock {m_taskCallBacksMutex};
-    int id = m_nextClientId++;
-    m_taskCallBacks[id] = std::move(taskCallBack);
-    s_thread_local_id = id;
 
-    std::string tmp {format("New Task registred [ID:{}]", s_thread_local_id)};
-    internLog(std::move(tmp));
+    //only register if task hasn't registered yet
+    if (s_thread_local_id == -1) {
+        int id = m_nextClientId++;
+        m_taskCallBacks[id] = std::move(taskCallBack);
+        s_thread_local_id = id;
 
-    return id;
+        std::string tmp {format("New Task registred [ID:{}]", s_thread_local_id)};
+        internLog(std::move(tmp));
+
+        //return new registered id
+        return id;
+    }
+
+    //return old registered id
+    return s_thread_local_id;
 }
 
 bool Logger::isPaused() {
@@ -100,7 +108,7 @@ void Logger::log(std::string &&entry, std::string &&tag) {
     auto now = oss.str();
     unique_lock lock{m_mutex};
 
-    std::string combined = format("[time: {}] | [{}] | intern ID {}| [message: {}]",
+    std::string combined = format("[time: {}] | [{}] | [intern ID {}] | [message: {}]",
         now, tag,s_thread_local_id, m_stringPool.addString(entry, true));
 
     m_queue.push(combined);
@@ -126,8 +134,8 @@ void Logger::logWithContext(std::string &&entry,
     auto now = oss.str();
 
     std::string combined = std::format(
-        "[time: {}] | [{}] | [message: {}] | [file: {}] | [line: {}] | [func: {}]",
-        now, tag, m_stringPool.addString(entry,true), file, line, func
+        "[time: {}] | [{}] | [intern ID {}] | [message: {}] | [file: {}] | [line: {}] | [func: {}]",
+        now, tag, s_thread_local_id,m_stringPool.addString(entry,true), file, line, func
     );
 
     std::unique_lock lock{m_mutex};

@@ -17,8 +17,40 @@ In der [CMakeLists.txt](CMakeLists.txt) Datei des Haupt- / Testprogramms ist der
 Die Nutzung der Loggers geschieht zum Teil über Makros, die in der [logger.h](logger/Logger.h) Datei definiert sind.
 Dadurch wird die Nutzung des Loggers vereinfacht und weniger verbose.
 
-# TODO: Hier noch eine Erklärung der Komponenten, die zum Loggen genutzt werden.
-- REGISTER mit Atomic Wert
-- LOG
-- Logger::getInstance().pause()
-- Logger::getInstance().resume()
+
+## Den Logger verwenden
+**Alle Funktionalitäten den Loggers sind über Makros aufzurufen, um absolute Nutzerfreundlichkeit zu ermöglichen.
+
+1) Binde `Logger.h` in das jeweilige Programm ein:
+    ```c++ 
+    #include "Path/TO/Logger.h
+    ```
+2) Registriere den derzeitigen Thread/Task, um das Loggen zu ermöglichen. Auch nötig, wenn von main aus geloggt werden will. Der Aufruf `REGISTER()` selbst loggt ebenfalls, dass sich die eine Task angemeldet hat (siehe Punkt 4. ) :
+     ```c++ 
+   int id {REGISTER()};
+    ```
+3) Starte das Loggen
+     ```c++ 
+   //normales Loggen mit Zeitpunkt, TAG, Urheber und der Nachricht
+   LOG("Wichtige Nachricht", "DEBUG"); 
+   
+   // verboses Loggen mit Zeitpunkt, Urheber, Nachricht 
+   // sowie die File, die Line und die Funktion aus der vLOG aufgerufen wurde
+   vLOG("Wichtig Nachricht", "DEBUG"); 
+   ```
+4) Es wird eine `log.txt` erstellt bzw. erweitert, um die Logs dort zu persistieren. Der Inhalt richtitet sich nach den Logs,
+wobei die Nachricht als Hash vorliegt:
+   ```text
+   New Task registred [ID:0]
+   [time: 12-12-2025 23:49:51] | [Main is logging] | [intern ID 0] | [message: 2662189062228717851]
+   [time: 12-12-2025 23:49:51] | [Main is logging] | [intern ID 0] | [message: 2662189062228717851] | [file: /home/pat/CLionProjects/logger/main.cpp] | [line: 96] | [func: main]
+   ```
+5) Es ist möglich das Pausieren von Logs global für alle Threads/Task zu setzen oder für eine bestimmte ID, die durch REGISTER() returnd wurde.
+      ```c++ 
+   //pausiere alle angemeldeten Tasks
+   PAUSE() 
+   
+   //pausiere einen angemeldeten Task
+   PAUSE(0)
+    ```
+   Dadurch werden standardmäßig `LOG` und `vLOG` Aufrufe, die danach stattfinden nach `cerr` umgeleitet. Alternativ kann das Makro `TOGGLECERR()` dies ausschalten.

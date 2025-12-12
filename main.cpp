@@ -36,7 +36,7 @@ void logSomeMessages() {
 
     for (int i{0}; i < 5; i++) {
         this_thread::sleep_for(chrono::milliseconds{200});
-        LOG(format("Message from task from ID {}", id), "POST-RESUME");
+        vLOG(format("Message from task from ID {}", id), "POST-RESUME");
     }
 }
 
@@ -91,6 +91,9 @@ int main(int const argc, char *argv[]) {
             return 1;
         }
     }
+    REGISTER();
+    LOG("main is logging", "Main is logging");
+    vLOG("main is logging", "Main is logging");
 
     vector<thread> threads1;
     for (int i{0}; i < numThreads; i++) {
