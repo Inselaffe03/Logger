@@ -100,12 +100,12 @@ int main(int const argc, char *argv[]) {
         t.join();
     }
     threads1.clear();
-    for (int i{0}; i < numThreads; i++) {
+/*    for (int i{0}; i < numThreads; i++) {
         threads1.emplace_back(logSomeMessages2);
     }
     for (auto &t: threads1) {
         t.join();
-    }
+    }*/
 
     //const LogReader reader("log.txt");
     //auto res =  reader.printFile();

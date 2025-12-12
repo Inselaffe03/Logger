@@ -82,7 +82,7 @@ bool Logger::isPaused() {
 
 void Logger::internLog(std::string &&entry) {
     unique_lock lock{m_mutex};
-    m_queue.push(m_stringPool.addString(std::move(entry)));
+    m_queue.push(m_stringPool.addString(std::move(entry), false));
     m_condVar.notify_all();
 }
 
@@ -100,8 +100,10 @@ void Logger::log(std::string &&entry, std::string &&tag) {
     auto now = oss.str();
     unique_lock lock{m_mutex};
 
-    std::string combined = format("[time: {}] | [{}] | intern ID {}| [message: {}]", now, tag,s_thread_local_id, entry);
-    m_queue.push(m_stringPool.addString(std::move(combined)));
+    std::string combined = format("[time: {}] | [{}] | intern ID {}| [message: {}]",
+        now, tag,s_thread_local_id, m_stringPool.addString(entry, true));
+
+    m_queue.push(combined);
     m_condVar.notify_all();
 }
 
@@ -125,11 +127,11 @@ void Logger::logWithContext(std::string &&entry,
 
     std::string combined = std::format(
         "[time: {}] | [{}] | [message: {}] | [file: {}] | [line: {}] | [func: {}]",
-        now, tag, entry, file, line, func
+        now, tag, m_stringPool.addString(entry,true), file, line, func
     );
 
     std::unique_lock lock{m_mutex};
-    m_queue.push(m_stringPool.addString(std::move(combined)));
+    m_queue.push(combined);
     m_condVar.notify_all();
 }
 
@@ -137,7 +139,8 @@ Logger::~Logger() {
     //TODO: ggf muss hier gelockt werden, um stats in die datei zu schreiben. Bisher funktioniert es aber!
     ofstream logFile{"log.txt", ios::app};
     logFile << m_stringPool.getAllKeyValuePairs();
-    logFile << m_stringPool.getPoolInformation(); {
+
+    {
         unique_lock lock{m_mutex};
 
         m_exit = true;
@@ -167,7 +170,7 @@ void Logger::processEntries() {
             break;
         }
 
-        queue<string_view> localQueue;
+        queue<std::string> localQueue;
         localQueue.swap(m_queue);
 
         lock.unlock();
@@ -176,7 +179,7 @@ void Logger::processEntries() {
     }
 }
 
-void Logger::processEntriesWriter(queue<string_view> &queue, ofstream &ofs) const {
+void Logger::processEntriesWriter(queue<std::string> &queue, ofstream &ofs) const {
     while (!queue.empty()) {
         ofs << queue.front() << endl;
         queue.pop();

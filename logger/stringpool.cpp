@@ -24,29 +24,29 @@ std::string StringPool::getAllKeyValuePairs() const {
     std::string result{};
     result.reserve(m_strings.size() * 32);
     for (const auto &item: m_strings) {
-        result += std::format("{} --> {}\n", static_cast<void const*>(item.data()), item);
+        result += std::format("Key: {}\nValue: {}\n", m_hasher(item), item);
     }
     return result;
 }
 
-const std::string &StringPool::addString(const std::string &value) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+const std::string StringPool::addString(const std::string &value, bool returnHash) {
+    std::lock_guard lock(m_mutex);
 
-    if (auto it = m_strings.find(value); it != m_strings.end()) {
-        return *it; // existierender String
+    auto [it, inserted] = m_strings.insert(value);
+    if (returnHash) {
+        // immer Hash vom Element im Pool
+        return std::format("{}", m_hasher(*it));
     }
-
-    auto result = m_strings.insert(value);
-    return *(result.first); // neu gespeicherter String
+    return *it;
 }
 
-// Überladung für temporäre Strings
-const std::string &StringPool::addString(std::string &&value) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+const std::string StringPool::addString(std::string &&value, bool returnHash) {
+    std::lock_guard lock(m_mutex);
 
-    if (auto it = m_strings.find(value); it != m_strings.end()) {
-        return *it; // existierender String
+    auto [it, inserted] = m_strings.insert(std::move(value));
+    if (returnHash) {
+        // immer Hash vom Element im Pool
+        return std::format("{}", m_hasher(*it));
     }
-    auto result = m_strings.insert(std::move(value));
-    return *(result.first);
+    return *it;
 }

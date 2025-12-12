@@ -38,8 +38,13 @@ public:
     const std::string &addString(const std::string &value);
     const std::string &addString(std::string &&value);
 
+    const std::string addString(const std::string &value, bool returnHash);
+
+    const std::string addString(std::string &&value, bool returnHash);
+
 private:
     std::unordered_set<std::string> m_strings;
+    std::unordered_set<std::string>::hasher m_hasher {m_strings.hash_function()};
     std::mutex m_mutex;
 };
 
