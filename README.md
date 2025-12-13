@@ -185,3 +185,9 @@ Ein einfacherer Ansatz wäre eine globale `PAUSE()`-Funktion, die ein zentrales 
 anhält.
 Diese Lösung ist leichter zu implementieren, bietet jedoch keine Möglichkeit, das Logging gezielt für einzelne Threads
 oder Tasks zu steuern.
+
+
+### Performance Änderungen:
+1) die Zeit zu einen String zu überführen wurde vom `LOG` Aufruf zum seperatem Logger Thread übertragen.
+2) die Message in einem Hash zu überführen wurde vom `LOG` Aufruf zum seperatem Logger Thread übertragen.
+3) normaler `LOG` Aufruf nutzt kein std::format, sondern Konkatiniert Strings.
