@@ -30,22 +30,12 @@ public:
     /// @return alle Strings von m_strings mit Adressen
     std::string getAllKeyValuePairs() const;
 
-    /// doppelte strings werden nicht hinzugefügt.
-    /// Wenn ein bereits vorhandener String als value genommen wird,
-    /// wird der schon vorhandene Stringadresse return
-    /// @param value hinzuzufügender String
-    /// @return referenz auf auf String im unordered_set
-    const std::string &addString(const std::string &value);
-    const std::string &addString(std::string &&value);
-
-    const std::string addString(const std::string &value, bool returnHash);
-
-    const std::string addString(std::string &&value, bool returnHash);
+    std::string addString(const std::string &value, bool returnHash);
 
 private:
     std::unordered_set<std::string> m_strings;
     std::unordered_set<std::string>::hasher m_hasher {m_strings.hash_function()};
-    std::mutex m_mutex;
+    mutable std::mutex m_mutex;
 };
 
 

@@ -30,21 +30,10 @@ std::string StringPool::getAllKeyValuePairs() const {
     return result;
 }
 
-const std::string StringPool::addString(const std::string &value, bool returnHash) {
-   // std::lock_guard lock(m_mutex);
+std::string StringPool::addString(const std::string &value, bool returnHash) {
+    std::lock_guard lock(m_mutex);
 
     auto [it, inserted] = m_strings.insert(value);
-    if (returnHash) {
-        // immer Hash vom Element im Pool
-        return std::format("{}", m_hasher(*it));
-    }
-    return *it;
-}
-
-const std::string StringPool::addString(std::string &&value, bool returnHash) {
-    //std::lock_guard lock(m_mutex);
-
-    auto [it, inserted] = m_strings.insert(std::move(value));
     if (returnHash) {
         // immer Hash vom Element im Pool
         return std::format("{}", m_hasher(*it));

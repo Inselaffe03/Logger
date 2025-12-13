@@ -98,18 +98,30 @@ void Logger::internLog(std::string &&entry) {
 
 void Logger::log(std::string &&entry, std::string &&tag) {
     if (isPaused()) {
-        std::string error {std::format("FROM TASK ID [{}]\nThe following tries to be logged during pause:\n {}", s_thread_local_id, entry)};
-        osyncstream {cerr} << error << endl;
+        std::string error;
+        error.reserve(64 + entry.size());
+        error = "FROM TASK ID [";
+        error += std::to_string(s_thread_local_id);
+        error += "]\nThe following tries to be logged during pause:\n ";
+        error += entry;
+        osyncstream{cerr} << error << endl;
         return;
     }
 
     auto t = std::time(nullptr);
 
-    unique_lock lock{m_mutex};
-    std::string combined = format("[time: {}] | [{}] | [ID {}] | [message: {}]",
-        "REPLACE", tag,s_thread_local_id,entry );
+    std::unique_lock lock{m_mutex};
+    std::string combined;
+    combined.reserve(32 + tag.size() + entry.size());
+    combined = "[time: REPLACE] | [";
+    combined += tag;
+    combined += "] | [ID ";
+    combined += std::to_string(s_thread_local_id);
+    combined += "] | [message: ";
+    combined += entry;
+    combined += ']';
 
-    m_queue.emplace(combined, t);
+    m_queue.emplace(std::move(combined), t);
     m_condVar.notify_all();
 }
 
@@ -127,7 +139,7 @@ void Logger::logWithContext(std::string &&entry,
 
     std::string combined = std::format(
         "[time: {}] | [{}] | [ID {}] | [message: {}] | [file: {}] | [line: {}] | [func: {}]",
-        "REPLACE", tag, s_thread_local_id,entry, file, line, func
+        "REPLACE", tag, s_thread_local_id,entry , file, line, func
     );
 
     std::unique_lock lock{m_mutex};
@@ -136,9 +148,6 @@ void Logger::logWithContext(std::string &&entry,
 }
 
 Logger::~Logger() {
-    //TODO: ggf muss hier gelockt werden, um stats in die datei zu schreiben. Bisher funktioniert es aber!
-    internLog(m_stringPool.getAllKeyValuePairs());
-
     {
         unique_lock lock{m_mutex};
 
@@ -148,6 +157,10 @@ Logger::~Logger() {
     m_condVar.notify_all();
 
     m_thread.join();
+
+    ofstream logFile{"log.txt", ios::app};
+    logFile << m_stringPool.getAllKeyValuePairs();
+
 }
 
 std::ofstream Logger::openFileAndCollect() {
@@ -235,21 +248,33 @@ void Logger::processEntries() {
     }
 }
 
-void Logger::processEntriesWriter(queue<std::pair<std::string, time_t>> &queue, ofstream &ofs) const {
+void Logger::processEntriesWriter(queue<std::pair<std::string, time_t>> &queue, ofstream &ofs) {
     while (!queue.empty()) {
-        auto [str, t]= queue.front();
+        auto &front = queue.front();
+        std::string str = front.first;
+        time_t t = front.second;
 
-        //time to string
         auto tm = *std::localtime(&t);
         std::ostringstream oss;
         oss << std::put_time(&tm, "%d-%m-%Y %H:%M:%S");
         auto now = oss.str();
-        // Replace the time
+
         auto pos = str.find("REPLACE");
         if (pos != std::string::npos) {
             str.replace(pos, 7, now);
         }
-        ofs << str << endl;
+        pos = str.find("message: ");
+        if (pos != std::string::npos) {
+            pos += 9;
+            string first = str.substr(pos);
+            string second = str.substr(pos, first.length() - 1);
+
+            string hash = m_stringPool.addString(second, true);
+
+            str.replace(pos, second.length(), hash);
+        }
+
+        ofs << str << '\n';
         queue.pop();
     }
 }

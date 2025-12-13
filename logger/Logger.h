@@ -100,7 +100,7 @@ private:
     /// schreibt jeden Eintrag der queue in die datei
     /// @param queue strings to be logged
     /// @param ofs where to write the strings
-    void processEntriesWriter(std::queue<std::pair<std::string, long>> &queue, std::ofstream &ofs) const;
+    void processEntriesWriter(std::queue<std::pair<std::string, time_t>> &queue, std::ofstream &ofs);
 
     bool m_exit{false};
     std::atomic<bool> m_stop{false};

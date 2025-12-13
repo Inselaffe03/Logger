@@ -21,7 +21,7 @@ long long runBenchmark(LogFunc logFunc, int iterations) {
 }
 
 int main() {
-    constexpr int iterations = 100000;
+    constexpr int iterations = 100;
 
     int id = REGISTER();
     (void)id;
