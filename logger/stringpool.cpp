@@ -31,7 +31,7 @@ std::string StringPool::getAllKeyValuePairs() const {
 }
 
 const std::string StringPool::addString(const std::string &value, bool returnHash) {
-    std::lock_guard lock(m_mutex);
+   // std::lock_guard lock(m_mutex);
 
     auto [it, inserted] = m_strings.insert(value);
     if (returnHash) {
@@ -42,7 +42,7 @@ const std::string StringPool::addString(const std::string &value, bool returnHas
 }
 
 const std::string StringPool::addString(std::string &&value, bool returnHash) {
-    std::lock_guard lock(m_mutex);
+    //std::lock_guard lock(m_mutex);
 
     auto [it, inserted] = m_strings.insert(std::move(value));
     if (returnHash) {

@@ -27,10 +27,10 @@ int main() {
     (void)id;
 
     // -------- Warmup --------
-    for (int i = 0; i < 100'000; ++i) {
+  /*  for (int i = 0; i < 100'000; ++i) {
         LOG("warmup", "WARMUP");
     }
-
+*/
     volatile std::uint64_t sink = 0; // verhindert Optimierung
 
     // -------- Benchmark A: mit Logger --------

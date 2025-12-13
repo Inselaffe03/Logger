@@ -100,14 +100,14 @@ private:
     /// schreibt jeden Eintrag der queue in die datei
     /// @param queue strings to be logged
     /// @param ofs where to write the strings
-    void processEntriesWriter(std::queue<std::string> &queue, std::ofstream &ofs) const;
+    void processEntriesWriter(std::queue<std::pair<std::string, long>> &queue, std::ofstream &ofs) const;
 
     bool m_exit{false};
     std::atomic<bool> m_stop{false};
     std::mutex m_mutex;
     std::mutex m_mutex2;
     std::condition_variable m_condVar;
-    std::queue<std::string> m_queue;
+    std::queue<std::pair<std::string, time_t>> m_queue;
     ///nutzt string_view, um kopieren aus dem stringpool zu vermeiden (string_view => string pointer wrapper)
     StringPool m_stringPool;
     std::thread m_thread;

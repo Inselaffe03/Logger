@@ -91,7 +91,8 @@ bool Logger::isPaused() {
 
 void Logger::internLog(std::string &&entry) {
     unique_lock lock{m_mutex};
-    m_queue.push(std::move(entry));
+    auto t = std::time(nullptr);
+    m_queue.emplace(entry, t);
     m_condVar.notify_all();
 }
 
@@ -103,16 +104,12 @@ void Logger::log(std::string &&entry, std::string &&tag) {
     }
 
     auto t = std::time(nullptr);
-    auto tm = *std::localtime(&t);
-    std::ostringstream oss;
-    oss << std::put_time(&tm, "%d-%m-%Y %H:%M:%S");
-    auto now = oss.str();
+
     unique_lock lock{m_mutex};
-
     std::string combined = format("[time: {}] | [{}] | [ID {}] | [message: {}]",
-        now, tag,s_thread_local_id, m_stringPool.addString(entry, true));
+        "REPLACE", tag,s_thread_local_id,entry );
 
-    m_queue.push(combined);
+    m_queue.emplace(combined, t);
     m_condVar.notify_all();
 }
 
@@ -127,18 +124,14 @@ void Logger::logWithContext(std::string &&entry,
         return;
     }
     auto t = std::time(nullptr);
-    auto tm = *std::localtime(&t);
-    std::ostringstream oss;
-    oss << std::put_time(&tm, "%d-%m-%Y %H:%M:%S");
-    auto now = oss.str();
 
     std::string combined = std::format(
         "[time: {}] | [{}] | [ID {}] | [message: {}] | [file: {}] | [line: {}] | [func: {}]",
-        now, tag, s_thread_local_id,m_stringPool.addString(entry,true), file, line, func
+        "REPLACE", tag, s_thread_local_id,entry, file, line, func
     );
 
     std::unique_lock lock{m_mutex};
-    m_queue.push(combined);
+    m_queue.emplace(combined, t);
     m_condVar.notify_all();
 }
 
@@ -233,7 +226,7 @@ void Logger::processEntries() {
             break;
         }
 
-        queue<std::string> localQueue;
+        queue<std::pair<std::string, time_t>> localQueue;
         localQueue.swap(m_queue);
 
         lock.unlock();
@@ -242,9 +235,21 @@ void Logger::processEntries() {
     }
 }
 
-void Logger::processEntriesWriter(queue<std::string> &queue, ofstream &ofs) const {
+void Logger::processEntriesWriter(queue<std::pair<std::string, time_t>> &queue, ofstream &ofs) const {
     while (!queue.empty()) {
-        ofs << queue.front() << endl;
+        auto [str, t]= queue.front();
+
+        //time to string
+        auto tm = *std::localtime(&t);
+        std::ostringstream oss;
+        oss << std::put_time(&tm, "%d-%m-%Y %H:%M:%S");
+        auto now = oss.str();
+        // Replace the time
+        auto pos = str.find("REPLACE");
+        if (pos != std::string::npos) {
+            str.replace(pos, 7, now);
+        }
+        ofs << str << endl;
         queue.pop();
     }
 }
