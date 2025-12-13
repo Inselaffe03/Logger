@@ -69,7 +69,7 @@ bool LogReader::printFile() const {
     bool parsingKeyValue = false;
     uint64_t currentKey = 0;
 
-    // ---------- Datei einlesen ----------
+    //  Datei einlesen
     while (std::getline(file, line)) {
         if (line.find("#####") != std::string::npos) {
             parsingKeyValue = true;
@@ -87,7 +87,7 @@ bool LogReader::printFile() const {
         }
     }
 
-    // ---------- Message Keys ersetzen ----------
+    // Message Keys ersetzen
     std::regex messageRegex(R"(\[message:\s*(\d+)\])");
     std::regex internIdRegex(R"(\[ID (\d+)\])");
     int colorIndex = 0;
@@ -122,12 +122,12 @@ bool LogReader::printFile() const {
         }
     }
 
-    // ---------- Ausgabe Header ----------
+    // Ausgabe Header
     std::cout << COLOR_YELLOW
               << "===== Inhalt von '" << filename << "' =====\n\n"
               << COLOR_RESET;
 
-    // ---------- Scrollen ----------
+    //  Scrollen
     size_t startLine = 0;
     const size_t windowHeight = 20;
     size_t lineNumber = 1;
