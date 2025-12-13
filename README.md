@@ -149,10 +149,10 @@ Destruktor des `Loggers` und somit zum Ende des Programms geloggt. Der `logreade
   Jede Log-Nachricht wird nur einmal in einem `unordered_set` gespeichert. Im Logfile wird stattdessen nur ein Hash
   dieser Nachricht vermerkt.
 
-| **Aspekt**     | **Vorteile**                                     | **Nachteile**                                         |
-|----------------|--------------------------------------------------|-------------------------------------------------------|
-| Speicherbedarf | Deutlich kleinere Log-Dateien bei Wiederholungen | Log-Datei nicht direkt lesbar, separater Reader nötig |
-| Effizienz      | Vermeidung redundanter Strings                   |                                                       |
+| **Aspekt**     | **Vorteile**                            | **Nachteile**                                         |
+|----------------|-----------------------------------------|-------------------------------------------------------|
+| Speicherbedarf | kleinere Log-Dateien bei Wiederholungen | Log-Datei nicht direkt lesbar, separater Reader nötig |
+| Effizienz      | Vermeidung redundanter Strings          |                                                       |
 
 4. **Nutzung von Makros**
     * **Implementierung:**  
