@@ -5,6 +5,8 @@
 #include <vector>
 #include <regex>
 #include <string>
+#include <map>
+#include <cstdint>
 
 #if defined(_WIN32)
 #include <conio.h>
@@ -16,9 +18,18 @@
 // ANSI-Farbcodes
 #define COLOR_RESET   "\033[0m"
 #define COLOR_YELLOW  "\033[33m"
-#define COLOR_BLUE    "\033[34m"
 #define COLOR_GREEN   "\033[32m"
-#define COLOR_RED     "\033[31m"
+#define COLOR_WHITE   "\033[97m"
+
+// Task-Farben (max. 6)
+const std::vector<std::string> taskColors = {
+    "\033[31m", // rot
+    "\033[32m", // grün
+    "\033[33m", // gelb
+    "\033[34m", // blau
+    "\033[35m", // magenta
+    "\033[36m"  // cyan
+};
 
 // ----- plattformspezifische _getch() Funktion -----
 int getch_nonblock() {
@@ -42,7 +53,7 @@ LogReader::LogReader(const std::string& filename)
 bool LogReader::printFile() const {
     std::ifstream file(filename);
     if (!file.is_open()) {
-        std::cerr << COLOR_RED
+        std::cerr << "\033[31m" // rot
                   << "Fehler: konnte Datei '" << filename << "' nicht oeffnen.\n"
                   << COLOR_RESET;
         return false;
@@ -50,6 +61,7 @@ bool LogReader::printFile() const {
 
     std::unordered_map<uint64_t, std::string> messageMap;
     std::vector<std::string> logLines;
+    std::map<uint64_t, std::string> taskColorMap; // Task-ID -> Farbe
 
     std::string line;
     bool parsingKeyValue = false;
@@ -75,7 +87,11 @@ bool LogReader::printFile() const {
 
     // ---------- Message Keys ersetzen ----------
     std::regex messageRegex(R"(\[message:\s*(\d+)\])");
+    std::regex internIdRegex(R"(\[intern ID (\d+)\])");
+    int colorIndex = 0;
+
     for (std::string &logLine : logLines) {
+        // Message ersetzen (optional)
         std::smatch match;
         if (std::regex_search(logLine, match, messageRegex)) {
             uint64_t key = std::stoull(match[1]);
@@ -86,6 +102,22 @@ bool LogReader::printFile() const {
                 logLine = std::regex_replace(logLine, messageRegex, "[message: UNKNOWN KEY]");
             }
         }
+
+        // Interne ID einfärben inklusive alles links davon
+        if (std::regex_search(logLine, match, internIdRegex)) {
+            uint64_t id = std::stoull(match[1]);
+            if (taskColorMap.find(id) == taskColorMap.end() && colorIndex < 6) {
+                taskColorMap[id] = taskColors[colorIndex++];
+            }
+            std::string color = taskColorMap.count(id) ? taskColorMap[id] : COLOR_RESET;
+
+            size_t idPos = logLine.find(match[0].str());
+            if (idPos != std::string::npos) {
+                std::string coloredPart = logLine.substr(0, idPos + match[0].str().length());
+                std::string restPart = logLine.substr(idPos + match[0].str().length());
+                logLine = color + coloredPart + COLOR_RESET + restPart;
+            }
+        }
     }
 
     // ---------- Ausgabe Header ----------
@@ -93,7 +125,7 @@ bool LogReader::printFile() const {
               << "===== Inhalt von '" << filename << "' =====\n\n"
               << COLOR_RESET;
 
-    // ---------- Scrollen ohne externe Bibliotheken ----------
+    // ---------- Scrollen ----------
     size_t startLine = 0;
     const size_t windowHeight = 20;
     size_t lineNumber = 1;
@@ -102,7 +134,7 @@ bool LogReader::printFile() const {
         system("cls||clear"); // Windows/Linux
 
         for (size_t i = 0; i < windowHeight && (startLine + i) < logLines.size(); ++i) {
-            std::cout << COLOR_BLUE << (lineNumber + i) << ": " << COLOR_RESET
+            std::cout << COLOR_WHITE << (lineNumber + i) << ": " << COLOR_RESET
                       << logLines[startLine + i] << "\n";
         }
 
