@@ -46,7 +46,8 @@ Dadurch wird die Nutzung des Loggers vereinfacht und weniger verbose.
     ```c++ 
     #include "Path/TO/Logger.h"
     ```
-2) Registriere den derzeitigen Thread/Task, um das Loggen zu ermöglichen. Auch nötig, wenn von main aus geloggt werden will. Der Aufruf `REGISTER()` selbst loggt ebenfalls, dass sich die eine Task angemeldet hat (siehe Punkt 4. ) :
+2) Registriere den derzeitigen Thread/Task, um das Loggen zu ermöglichen. Auch nötig, wenn von main aus geloggt werden will. 
+   Der Aufruf `REGISTER()` selbst loggt ebenfalls, dass sich die eine Task angemeldet hat (siehe Punkt 4. ). Wenn sich nicht Angemeldet wurde, werden Mitteilungen nach `cerr` umgeleitet:
      ```c++ 
    int id {REGISTER()};
     ```
@@ -97,3 +98,61 @@ Um die Ausgabe des log.txt zu ermöglichen, muss unter Clion für die jeweilige 
 Das ist nötig, damit Farben korrekt dargestellt werden und mit den Pfeiltasten der log.txt gescrollt werden kann. Mit `c` kann das Lesen gestoppt werden. 
 Der `logreader` muss nach dem zu loggenden Programm aufgerufen werden, damit die Key-Value-Paare niedergeschrieben sind, denn sie werden erst beim 
 Destruktor des `Loggers` und somit zum Ende des Programms geloggt. Der `logreader` nimmt standardmäßig `./log.txt`, ansonsten kann als Programmargument eine File gegeben werden.
+
+
+### Begründung der gewählten Implementierung (Vor- und Nachteile ggf. möglicher Alternativen)
+1.  **Asynchrones Logging mit dediziertem Thread**
+   *   **Implementierung:** Log-Aufrufe (`LOG`, `vLOG`) legen Nachrichten nur in eine thread-sichere Warteschlange (`m_queue`) und kehren sofort zurück. Ein separater Hintergrund-Thread (`processEntries`) kümmert sich um das langsame Schreiben der Nachrichten in die Datei.
+    
+| **Aspekt**  | **Vorteile**                                     | **Nachteile**                                     |
+| ----------- |--------------------------------------------------|---------------------------------------------------|
+| Performance | Keine Blockierung der Tasks durch I/O            | —                                                 |
+| Architektur | Klare Trennung von Log-Erzeugung und Log-Ausgabe | Komplexität                                       |
+| Robustheit  | —                                                | Log-Nachrichten gehen beim Absturz verloren |
+
+2.  **Singleton-Pattern für die `Logger`-Klasse**
+   *   **Implementierung:** `Logger::getInstance()` liefert eine global verfügbare, statische Instanz des Loggers.
+ 
+| **Aspekt** | **Vorteile**                               | **Nachteile**                              |
+| ---------- | ------------------------------------------ | ------------------------------------------ |
+| Zugriff    | Global verfügbar, kein Weiterreichen nötig | Globaler Zustand                           |
+| Kontrolle  | Genau eine Instanz für Datei und Thread    | Erschwert Unit-Tests                       |
+| Kopplung   | —                                          | Starke Bindung an konkrete Implementierung |
+
+
+3.  **`StringPool` zur Deduplizierung von Nachrichten**
+   *   **Implementierung:** 
+    Jede einzigartige Log-Nachricht wird nur einmal in einem `unordered_set` gespeichert. Im Logfile wird stattdessen nur ein Hash dieser Nachricht vermerkt.
+
+| **Aspekt**     | **Vorteile**                                     | **Nachteile**                                         |
+| -------------- | ------------------------------------------------ |-------------------------------------------------------|
+| Speicherbedarf | Deutlich kleinere Log-Dateien bei Wiederholungen | Log-Datei nicht direkt lesbar, separater Reader nötig |
+| Effizienz      | Vermeidung redundanter Strings                   |                                                       |
+
+4. **Nutzung von Makros**
+   * **Implementierung:**  
+   Die primäre Schnittstelle zum Logger wird über Präprozessor-Makros (`LOG`, `vLOG`, `REGISTER`) bereitgestellt. 
+   Diese kapseln die Aufrufe an das Logger-Singleton und fügen bei Bedarf automatisch Kontextinformationen hinzu.
+
+| **Aspekt** | **Vorteile** | **Nachteile** |
+|---------|------------|-------------|
+| Benutzerfreundlichkeit | Kurze, gut lesbare Syntax (`LOG(...)` statt `Logger::getInstance().log(...)`) | Versteckte Komplexität durch Makro-Expansion |
+| Kontextinformationen | Automatisches Einfügen von Datei, Zeile und Funktion (`__FILE__`, `__LINE__`) | Fehlersuche erschwert, da Compiler-Fehler im expandierten Makro auftreten |
+| Performance / Flexibilität | Kann in Release-Builds leer definiert werden (Zero-Overhead) | Keine Typsicherheit, Gefahr von Namenskonflikten |
+
+5. **Task-Benachrichtigung über Callbacks**
+   * **Implementierung:**  
+   Bei der Registrierung eines Tasks (`REGISTER()`) wird ein Callback an den Logger übergeben. Dieser Callback wird aufgerufen, sobald `PAUSE(id)`, `RESUME(id)`  für die jeweilige Task-ID ausgeführt wird. Oder  `PAUSE()` oder `RESUME()` für alle Registrierten Tasks.
+   Der Callback aktualisiert eine `thread_local` Variable (`s_thread_local_pause`), die bei jedem `LOG`-Aufruf geprüft wird, um das Loggen für diesen Task gezielt zu unterbrechen oder fortzusetzen. Dieser
+   Ansatzt wurde deswegen verfolgt, da hier die Anforderung 3 und 7 bedient werden können. 
+
+| **Aspekt** | **Vorteile**                                            | **Nachteile** |
+|---------|---------------------------------------------------------|-------------|
+| Kontrolle | Feingranulares Pausieren und Fortsetzen einzelner Tasks | Komplexität |
+| Thread-Isolation | Andere Threads bleiben unbeeinflusst                    | Verwaltung von Callbacks und `thread_local` Zuständen |
+| Architektur | Entkopplung von Logger und Task-Logik                   | Laufzeit-Overhead durch Callback-Aufrufe |
+
+**Alternative:**  
+**Globale Pause-Funktion ohne Task-Bezug**  
+Ein einfacherer Ansatz wäre eine globale `PAUSE()`-Funktion, die ein zentrales Flag setzt und das Logging vollständig anhält. 
+Diese Lösung ist leichter zu implementieren, bietet jedoch keine Möglichkeit, das Logging gezielt für einzelne Threads oder Tasks zu steuern.
