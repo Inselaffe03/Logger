@@ -5,6 +5,8 @@
 #include <ostream>
 #include <thread>
 
+#include "logreader.h"
+
 
 using namespace std;
 
@@ -99,15 +101,9 @@ int main(int const argc, char *argv[]) {
         t.join();
     }
     threads1.clear();
-/*    for (int i{0}; i < numThreads; i++) {
-        threads1.emplace_back(logSomeMessages2);
-    }
-    for (auto &t: threads1) {
-        t.join();
-    }*/
 
-    //const LogReader reader("log.txt");
-    //auto res =  reader.printFile();
+    const LogReader reader("log.txt");
+    auto res =  reader.printFile();
 
     cout << "Main finished" << endl;
 }

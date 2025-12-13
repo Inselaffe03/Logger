@@ -1,4 +1,6 @@
 #include "logreader.h"
+
+#include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <unordered_map>

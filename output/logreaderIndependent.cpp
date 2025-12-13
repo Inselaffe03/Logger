@@ -1,4 +1,3 @@
-#include <iostream>
 #include "logreader.h"
 
 int main() {
