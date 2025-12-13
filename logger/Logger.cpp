@@ -6,6 +6,7 @@
 #include <mutex>
 #include <string>
 #include <syncstream>
+#include <filesystem>
 
 using namespace std;
 
@@ -145,8 +146,7 @@ void Logger::logWithContext(std::string &&entry,
 
 Logger::~Logger() {
     //TODO: ggf muss hier gelockt werden, um stats in die datei zu schreiben. Bisher funktioniert es aber!
-    ofstream logFile{"log.txt", ios::app};
-    logFile << m_stringPool.getAllKeyValuePairs();
+    internLog(m_stringPool.getAllKeyValuePairs());
 
     {
         unique_lock lock{m_mutex};
@@ -159,8 +159,65 @@ Logger::~Logger() {
     m_thread.join();
 }
 
+std::ofstream Logger::openFileAndCollect() {
+    std::fstream fs("log.txt", std::ios_base::in | std::ios_base::out | std::ios_base::ate);
+
+    if (!fs.is_open()) {
+        // File doesn't exist, create it
+        return ofstream("log.txt", std::ios_base::app);
+    }
+
+    std::streamoff end_pos = fs.tellg();
+    if (end_pos == 0) {
+        return ofstream("log.txt", std::ios_base::app);
+    }
+
+    std::string line;
+    std::string buffer;
+    std::streamoff current_pos = end_pos;
+    std::streamoff truncate_pos = -1;
+
+    while (current_pos > 0) {
+        current_pos--;
+        fs.seekg(current_pos);
+        char ch;
+        fs.get(ch);
+
+        if (ch == '\n' || current_pos == 0) {
+            if (current_pos == 0 && ch != '\n') {
+                buffer += ch;
+            }
+            if (!buffer.empty()) {
+                std::reverse(buffer.begin(), buffer.end());
+                line = buffer;
+                buffer.clear();
+
+                if (line == "#########################") {
+                    truncate_pos = current_pos > 0 ? current_pos + 1 : 0;
+                    break;
+                }
+                if (line.starts_with("Value: ")) {
+                    std::string value = line.substr(7);
+                    m_stringPool.addString(value, false);
+                }
+            }
+        } else {
+            buffer += ch;
+        }
+    }
+
+    fs.close();
+
+    if (truncate_pos != -1) {
+        std::filesystem::resize_file("log.txt", truncate_pos);
+    }
+
+    return ofstream("log.txt", std::ios_base::app);
+}
+
 void Logger::processEntries() {
-    ofstream logFile{"log.txt", ios::app};
+    ofstream logFile {openFileAndCollect()};
+
 
     if (logFile.fail()) {
         cerr << "Failed to open logFile." << endl;

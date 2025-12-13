@@ -91,6 +91,8 @@ private:
 
     virtual ~Logger();
 
+    std::ofstream openFileAndCollect();
+
     ///zentrale Schleife des Loggers, der die Thread-Synchronisation übernimmt
     ///wird als seperater thread im Konstruktor gestartet
     void processEntries();

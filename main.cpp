@@ -18,7 +18,7 @@ void logSomeMessages() {
 
     for (int i{0}; i < 5; i++) {
         this_thread::sleep_for(chrono::milliseconds{200});
-        LOG(format("Message from task from ID {}", id), "PRE-PAUSE");
+        LOG(format("    TESTTTTTTTTTTTTTTTTT    Message from task from ID {}", id), "PRE-PAUSE");
     }
 
     // One thread pauses the logger
