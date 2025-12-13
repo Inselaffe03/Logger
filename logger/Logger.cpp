@@ -109,7 +109,7 @@ void Logger::log(std::string &&entry, std::string &&tag) {
     auto now = oss.str();
     unique_lock lock{m_mutex};
 
-    std::string combined = format("[time: {}] | [{}] | [intern ID {}] | [message: {}]",
+    std::string combined = format("[time: {}] | [{}] | [ID {}] | [message: {}]",
         now, tag,s_thread_local_id, m_stringPool.addString(entry, true));
 
     m_queue.push(combined);
@@ -133,7 +133,7 @@ void Logger::logWithContext(std::string &&entry,
     auto now = oss.str();
 
     std::string combined = std::format(
-        "[time: {}] | [{}] | [intern ID {}] | [message: {}] | [file: {}] | [line: {}] | [func: {}]",
+        "[time: {}] | [{}] | [ID {}] | [message: {}] | [file: {}] | [line: {}] | [func: {}]",
         now, tag, s_thread_local_id,m_stringPool.addString(entry,true), file, line, func
     );
 

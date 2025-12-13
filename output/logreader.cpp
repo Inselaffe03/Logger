@@ -89,7 +89,7 @@ bool LogReader::printFile() const {
 
     // ---------- Message Keys ersetzen ----------
     std::regex messageRegex(R"(\[message:\s*(\d+)\])");
-    std::regex internIdRegex(R"(\[intern ID (\d+)\])");
+    std::regex internIdRegex(R"(\[ID (\d+)\])");
     int colorIndex = 0;
 
     for (std::string &logLine : logLines) {
@@ -167,4 +167,22 @@ bool LogReader::printFile() const {
               << COLOR_RESET;
 
     return true;
+}
+
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        std::cerr << "\033[31mFehler: Kein Log-Dateipfad angegeben.\n"
+                  << "\033[0m";
+        std::cerr << "Benutzung: " << argv[0] << " <logdatei>\n";
+        return 1;
+    }
+
+    std::string logFilePath = argv[1];
+    LogReader reader(logFilePath);
+
+    if (!reader.printFile()) {
+        return 1;
+    }
+
+    return 0;
 }

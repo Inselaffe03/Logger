@@ -1,7 +1,7 @@
-add_library(output logreader.cpp)
+cmake_minimum_required(VERSION 3.30.5)
 
-add_executable(logreader logreaderIndependent.cpp)
+set(CMAKE_CXX_STANDARD 20)
 
-target_link_libraries(logreader PRIVATE output)
+add_executable(logreader logreader.cpp
+)
 
-target_include_directories(output PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

@@ -5,7 +5,7 @@
 #include <ostream>
 #include <thread>
 
-#include "logreader.h"
+
 
 
 using namespace std;
@@ -102,8 +102,6 @@ int main(int const argc, char *argv[]) {
     }
     threads1.clear();
 
-    const LogReader reader("log.txt");
-    auto res =  reader.printFile();
 
     cout << "Main finished" << endl;
 }
