@@ -10,8 +10,6 @@ Alternativ kann der Output auch durch das Standalone Programm [logreaderIndepend
 Um die Ausgabe übersichtlich zu gestalten, besteht eine Paginierung von 20 Logeinträgen pro Seite.
 Mehr Einträge können durch Drücken der Enter-Taste angezeigt werden.
 
-## Nutzung des Loggers
- 
 * c++20 oder höher
  
 Der Logger wird über die Header-Datei [logger.h](logger/Logger.h) eingebunden.
@@ -21,6 +19,27 @@ Die Nutzung der Loggers geschieht ist über Makros realisiert, die in der [logge
 Dadurch wird die Nutzung des Loggers vereinfacht und weniger verbose.
 
 
+## Erklärung der Komponenten und Abläufe
+1) Nutzer:
+   * Nutzt die bereitgestellten Makros (LOG(), vLOG(), REGISTER()).
+   * REGISTER meldet einen Thread beim Logger an und erhält eine ID.
+   * LOG oder vLOG rufen den Logger auf, um eine Nachricht zu protokollieren.
+2) Logger:
+   * Das zentrale Steuerungselement.
+   * Nimmt Log-Anfragen von Client-Threads entgegen.
+   * Verwendet den StringPool, um doppelte Nachrichten zu vermeiden und stattdessen nur deren Hash zu speichern.
+   * Legt die formatierte Nachricht in eine thread-sichere Warteschlange (m_queue).
+   * Weckt seinen Logger-Thread auf, damit dieser die Nachricht verarbeiten kann.
+3) Logger-Thread (processEntries()):
+   * Läuft im Hintergrund und wartet auf neue Einträge in der m_queue.
+   * Wird vom Logger via condition_variable aufgeweckt.
+   * Nimmt alle anstehenden Nachrichten aus der Queue und schreibt sie in die Datei log.txt.
+4) StringPool:
+   * Speichert jede einzigartige Log-Nachricht nur einmal in einem unordered_set.
+   * Kann entwerder die Nachricht selbst oder einen Hash-Wert zurückgeben. Dies reduziert den Speicherbedarf im Logfile, da bei wiederholten Nachrichten nur der kurze Hash statt des gesamten Textes geschrieben wird.
+5) Log-Datei (log.txt):
+   * Beim Start liest der Logger (mittels openFileAndCollect()) die Datei aus, um den StringPool mit bereits bekannten Nachrichten zu füllen und die Datei für neue Einträge vorzubereiten.
+   * Beim Beenden des Programms schreibt der Logger den gesamten Inhalt des StringPools (Hash -> Klartext) ans Ende der Datei, damit die Hashes später wieder zugeordnet werden können.
 ## Den Logger verwenden
 
 1) Binde `Logger.h` in das jeweilige Programm ein:
@@ -75,47 +94,6 @@ an den richtigen Stellen die richtigen Strings platziert.
 
 Um die Ausgabe des log.txt zu ermöglichen, muss unter Clion für die jeweilige Configuration eine weitere Einstellung vorgenommen werden.
 ![img.png](terminalEmu.png)
-Das ist nötig, damit Farben korrekt dargestellt werden und mit den Pfeiltasten der log.txt gescrollt werden kann. Mit `c` kann das Lesen gestoppt werden.
-
-```puml
-@startuml
-!theme plain
-
-' Komponenten definieren
-package "Applikation" {
-  actor "Client-Thread" as Client
-  [Logger Makros\n(LOG, vLOG, ...)] as Macros
-}
-
-package "Logger-Bibliothek" {
-  component "Logger (Singleton)" as Logger {
-    queue "m_queue" as Queue
-    [Logger-Thread\n(processEntries)] as LoggerThread
-  }
-  database "StringPool" as StringPool
-}
-
-database "log.txt" as LogFile
-
-' Beziehungen zwischen den Komponenten
-Client -> Macros : nutzt
-Macros -> Logger : ruft auf
-
-Logger -> StringPool : addString()
-StringPool --> Logger : gibt Hash zurück
-
-Logger -> Queue : pusht Nachricht
-LoggerThread -> Queue : popt Nachricht
-LoggerThread -> LogFile : schreibt
-
-' Initialisierung und Beendigung
-LoggerThread -> LogFile : openFileAndCollect()\n(liest beim Start)
-Logger -> StringPool : getAllKeyValuePairs()
-Logger -> LogFile : schreibt Pool-Inhalt\n(beim Beenden)
-
-
-' Ablauf eines Log-Aufrufs (vereinfacht)
-
-@enduml
-
-```
+Das ist nötig, damit Farben korrekt dargestellt werden und mit den Pfeiltasten der log.txt gescrollt werden kann. Mit `c` kann das Lesen gestoppt werden. 
+Der `logreader` muss nach dem zu loggenden Programm aufgerufen werden, damit die Key-Value-Paare niedergeschrieben sind, denn sie werden erst beim 
+Destruktor des `Loggers` und somit zum Ende des Programms geloggt. Der `logreader` nimmt standardmäßig `./log.txt`, ansonsten kann als Programmargument eine File gegeben werden.
