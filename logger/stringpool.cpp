@@ -23,7 +23,7 @@ std::string StringPool::getPoolInformation() const {
 std::string StringPool::getAllKeyValuePairs() const {
     std::string result{};
     result.reserve(m_strings.size() * 32);
-    result += std::format("{:#^25}\n", "");
+    result += std::format("{:-^40}[END OF LOG]{:-^40}\n{:#^25}\n", "", "", "");
     for (const auto &item: m_strings) {
         result += std::format("Key: {}\nValue: {}\n", m_hasher(item), item);
     }

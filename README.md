@@ -114,10 +114,9 @@ vorgenommen werden.
 
 Das ist nötig, damit Farben korrekt dargestellt werden und mit den Pfeiltasten der log.txt gescrollt werden kann. Mit
 `c` kann das Lesen gestoppt werden.
-Der `logreader` muss nach dem zu loggenden Programm aufgerufen werden, damit die Key-Value-Paare niedergeschrieben sind,
-denn sie werden erst beim
-Destruktor des `Loggers` und somit zum Ende des Programms geloggt. Der `logreader` nimmt als Argument den Pfad zur
-`log.txt`.
+Der `logreader` muss **nach** dem zu loggenden Programm aufgerufen werden, damit die Key-Value-Paare niedergeschrieben sind,
+denn sie werden erst beim Destruktor des `Loggers` und somit zum Ende des Programms geloggt. 
+Der `logreader` nimmt als Argument den Pfad zur `log.txt`.
 
 ### Begründung der gewählten Implementierung (Vor- und Nachteile ggf. möglicher Alternativen)
 
