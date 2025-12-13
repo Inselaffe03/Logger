@@ -22,8 +22,8 @@ Dadurch wird die Nutzung des Loggers vereinfacht und weniger verbose.
 **Alle Funktionalitäten den Loggers sind über Makros aufzurufen, um absolute Nutzerfreundlichkeit zu ermöglichen.
 
 1) Binde `Logger.h` in das jeweilige Programm ein:
-    ```c++ 
-    #include "Path/TO/Logger.h
+    ```cmake
+    
     ```
 2) Registriere den derzeitigen Thread/Task, um das Loggen zu ermöglichen. Auch nötig, wenn von main aus geloggt werden will. Der Aufruf `REGISTER()` selbst loggt ebenfalls, dass sich die eine Task angemeldet hat (siehe Punkt 4. ) :
      ```c++ 
@@ -53,4 +53,5 @@ wobei die Nachricht als Hash vorliegt:
    //pausiere einen angemeldeten Task
    PAUSE(0)
     ```
-   Dadurch werden standardmäßig `LOG` und `vLOG` Aufrufe, die danach stattfinden nach `cerr` umgeleitet. Alternativ kann das Makro `TOGGLECERR()` dies ausschalten.
+   Dadurch werden standardmäßig `LOG` und `vLOG` Aufrufe, die danach stattfinden nach `cerr` umgeleitet.
+6) 

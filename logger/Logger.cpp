@@ -91,7 +91,7 @@ bool Logger::isPaused() {
 
 void Logger::internLog(std::string &&entry) {
     unique_lock lock{m_mutex};
-    m_queue.push(m_stringPool.addString(std::move(entry), false));
+    m_queue.push(std::move(entry));
     m_condVar.notify_all();
 }
 
@@ -121,13 +121,11 @@ void Logger::logWithContext(std::string &&entry,
                             const char *file,
                             int line,
                             const char *func) {
-
     if (isPaused()) {
         std::string error {std::format("FROM TASK ID [{}]\nThe following tries to be logged during pause:\n {}", s_thread_local_id, entry)};
         osyncstream {cerr} << error << endl;
         return;
     }
-
     auto t = std::time(nullptr);
     auto tm = *std::localtime(&t);
     std::ostringstream oss;

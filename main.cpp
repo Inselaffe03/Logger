@@ -3,12 +3,8 @@
 #include <functional>
 #include <iostream>
 #include <ostream>
-#include <syncstream>
 #include <thread>
-#include "logger/Logger.h"
 
-#include "output/logreader.h"
-//#include "logger/stringpool.h"
 
 using namespace std;
 
