@@ -13,7 +13,12 @@ set(CMAKE_CXX_FLAGS_DEBUG "-g")
 set(CMAKE_CXX_FLAGS_RELEASE "-O3")
 
 
-add_executable(NP_Logger main.cpp
-)
+add_executable(NP_Logger main.cpp)
+
+add_executable(logreader output/logreader.cpp)
+
+add_executable(benchmark benchmark.cpp)
 
 target_link_libraries(NP_Logger PUBLIC logger)
+
+target_link_libraries(benchmark PUBLIC logger)

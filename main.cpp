@@ -1,65 +1,101 @@
 #include "Logger.h"
-#include <chrono>
+#include <format>
+#include <functional>
 #include <iostream>
+#include <ostream>
+#include <thread>
 
-using clock_t2 = std::chrono::steady_clock;
+using namespace std;
 
-// Verhindert Wegoptimieren
-#define NOLOG(msg, tag) asm volatile("" ::: "memory")
+void logSomeMessages() {
+    // Register with the logger and provide a callback
+    int id = REGISTER();
 
-template <typename LogFunc>
-long long runBenchmark(LogFunc logFunc, int iterations) {
-    auto start = clock_t2::now();
-
-    for (int i = 0; i < iterations; ++i) {
-        logFunc();
+    for (int i{0}; i < 5; i++) {
+        this_thread::sleep_for(chrono::milliseconds{200});
+        LOG(format("    TESTTTTTTTTTTTTTTTTT    Message from task from ID {}", id), "PRE-PAUSE");
     }
 
-    auto end = clock_t2::now();
+    // One thread pauses the logger
+    PAUSE();
+    this_thread::sleep_for(chrono::seconds(10));
 
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    for (int i{0}; i < 5; i++) {
+        this_thread::sleep_for(chrono::milliseconds{200});
+        // This message should not be logged
+        LOG(format("This should not appear from task from ID {}", id), "DURING-PAUSE");
+    }
+    // One thread resumes the logger
+    RESUME()
+    this_thread::sleep_for(chrono::seconds(10));
+
+    for (int i{0}; i < 5; i++) {
+        this_thread::sleep_for(chrono::milliseconds{200});
+        vLOG(format("Message from task from ID {}", id), "POST-RESUME");
+    }
 }
 
-int main() {
-    constexpr int iterations = 100;
-
+void logSomeMessages2() {
+    // Register with the logger and provide a callback
     int id = REGISTER();
-    (void)id;
 
-    // -------- Warmup --------
-  /*  for (int i = 0; i < 100'000; ++i) {
-        LOG("warmup", "WARMUP");
+    for (int i{0}; i < 5; i++) {
+        this_thread::sleep_for(chrono::milliseconds{200});
+        LOG(format("Message from task from ID {}", id), "PRE-PAUSE");
     }
-*/
-    volatile std::uint64_t sink = 0; // verhindert Optimierung
 
-    // -------- Benchmark A: mit Logger --------
-    auto withLogger = runBenchmark([&]() {
-        // --- identische Berechnung ---
-        sink += (sink << 1) ^ 0x9e3779b97f4a7c15ULL;
+    this_thread::sleep_for(chrono::seconds(10));
+    // One thread pauses the logger
+    if (id%2 == 0)
+        PAUSE(id);
 
-        LOG("benchmark message", "BENCH");
-    }, iterations);
+    for (int i{0}; i < 5; i++) {
+        this_thread::sleep_for(chrono::milliseconds{200});
+        // This message should not be logged
+        LOG(format("This should not appear from task from ID {}", id), "DURING-PAUSE");
+    }
+    // One thread resumes the logger
+    if (id%2 == 0)
+        RESUME(id)
 
-    // -------- Benchmark B: ohne Logger --------
-    auto withoutLogger = runBenchmark([&]() {
-        // --- identische Berechnung ---
-        sink += (sink << 1) ^ 0x9e3779b97f4a7c15ULL;
+    this_thread::sleep_for(chrono::milliseconds{500}); // wait for resume notification
 
-        NOLOG("benchmark message", "BENCH");
-    }, iterations);
+    for (int i{0}; i < 5; i++) {
+        this_thread::sleep_for(chrono::milliseconds{200});
+        LOG(format("Message from task from ID {}", id), "POST-RESUME");
+    }
+}
 
-    double with_ns    = static_cast<double>(withLogger) / iterations;
-    double without_ns = static_cast<double>(withoutLogger) / iterations;
+int main(int const argc, char *argv[]) {
+    int numThreads = 0;
+    if (argc == 1) {
+        numThreads = 2; //default to 2
+    } else if (argc > 2) {
+        cout << "Invalid number of arguments. An integer is required to set the number of threads." << endl;
+        return 1;
+    } else {
+        try {
+            numThreads = std::stoi(argv[1]);
+        } catch (...) {
+            cout << "Invalid argument. Expected Int as number of threads" << endl;
+            return 1;
+        }
+        if (numThreads <= 0) {
+            cout << "Provided number of threads must be 1 or greater" << endl;
+            return 1;
+        }
+    }
+    REGISTER();
+    LOG("main is logging", "Main is logging");
+    vLOG("main is logging", "Main is logging");
 
-    std::cout << "Singlethread A/B Benchmark\n";
-    std::cout << "Iterations        : " << iterations << "\n";
-    std::cout << "With LOG()        : " << with_ns << " ns\n";
-    std::cout << "Without LOG()     : " << without_ns << " ns\n";
-    std::cout << "Logger overhead   : " << (with_ns - without_ns) << " ns\n";
+    vector<thread> threads1;
+    for (int i{0}; i < numThreads; i++) {
+        threads1.emplace_back(logSomeMessages);
+    }
+    for (auto &t: threads1) {
+        t.join();
+    }
 
-    // verhindert komplettes Wegoptimieren
-    std::cout << "Sink: " << sink << "\n";
-
-    return 0;
+    cout << "Main finished" << endl;
 }
