@@ -2,21 +2,25 @@
 
 ## Allgemeine Informationen
 
-Die [main.cpp](main.cpp) Datei stellt das Testprogramm für den Logger dar.
+Die Datei [testprogramm.cpp](testprogramm.cpp) stellt das Testprogramm für den Logger dar.
 Dem Testprogramm kann eine Anzahl an Threads als Startparameter übergeben werden.
 Sollte kein Startparameter übergeben werden, so wird standardmäßig mit 2 Threads gearbeitet.
 
 Der Inhalt des Logs kann durch die Nutzung von [logreader.cpp](output/logreader.cpp) im Testprogramm ausgegeben werden.
 Alternativ kann der Output auch durch das Standalone
 Programm [logreaderIndependent.cpp](output/logreaderIndependent.cpp) ausgegeben werden.
-Um die Ausgabe übersichtlich zu gestalten, besteht eine Paginierung von 20 Logeinträgen pro Seite.
-Mehr Einträge können durch Drücken der Enter-Taste angezeigt werden.
+Um die Ausgabe übersichtlich zu gestalten, werden 20 Logeinträgen pro angezeigt. Diese können nach Unten und Oben mit Pfeiltasten gescrollt werden
 
 * c++20 oder höher
 
 Der Logger wird über die Header-Datei [logger.h](logger/Logger.h) eingebunden.
-In der [CMakeLists.txt](CMakeLists.txt) Datei des Haupt- / Testprogramms ist der Logger als statische Bibliothek
-hinterlegt.
+In der [CMakeLists.txt](CMakeLists.txt) werden 3 Executables deklariert:
+1) loggerTestProgramm
+   * Programmargument: Anzahl an Threads, erzeugt/erweitert eine log.txt
+2) logreader
+   * Programmargument: Pfad/zur/log.txt
+3) benchmark
+   * Zeitverhalten des Loggers
 
 Die Nutzung der Loggers geschieht ist über Makros realisiert, die in der [logger.h](logger/Logger.h) Datei definiert
 sind.
@@ -26,7 +30,7 @@ Dadurch wird die Nutzung des Loggers vereinfacht und weniger verbose.
 
 1) Nutzer:
     * Nutzt die bereitgestellten Makros (LOG(), vLOG(), REGISTER()).
-    * REGISTER meldet einen Thread beim Logger an und erhält eine ID.
+    * REGISTER meldet einen Thread beim Logger an und returnt eine ID.
     * LOG oder vLOG rufen den Logger auf, um eine Nachricht zu protokollieren.
 2) Logger:
     * Das zentrale Steuerungselement.
@@ -191,3 +195,15 @@ oder Tasks zu steuern.
 1) die Zeit zu einen String zu überführen wurde vom `LOG` Aufruf zum seperatem Logger Thread übertragen.
 2) die Message in einem Hash zu überführen wurde vom `LOG` Aufruf zum seperatem Logger Thread übertragen.
 3) normaler `LOG` Aufruf nutzt kein std::format, sondern Konkatiniert Strings.
+
+Das brachte in Debug  folgende Fortschritte:
+
+![img.png](debugBenchmark1.png)
+
+![img.png](debugBenchmark2.png)
+
+Das brachte in Release mit O3 kompiliert folgende Fortschritte:
+
+![img.png](releaseBenchmark1.png)
+
+![img.png](releaseBenchmakr2.png)
